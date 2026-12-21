@@ -90,6 +90,7 @@ ignore = [
 "scripts/*" = ["S603", "S607"]
 "tests/ldap.py" = ["RUF001"]           # look-alike characters are the test data
 "tests/uid_rule.py" = ["RUF001"]
+"tests/sessionstore_files.py" = ["S108"]  # /dev/shm is where the store goes, and what is tested
 
 # Tests and examples are not type-checked
 [tool.pyright]

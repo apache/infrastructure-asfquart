@@ -5,7 +5,8 @@ about the user travels with each request. The cookie is signed, so nobody can al
 it is not encrypted, and the application has no record of the sessions that exist. It cannot
 list them, and it cannot end one except by waiting for it to expire.
 
-An application that needs more than that can keep its sessions itself, in a *session store*.
+An application that needs more than that can keep its sessions on the server, in a *session
+store*.
 The cookie then holds only a random session id, and the session is looked up in the store on
 each request. Because the store is the application's own, it can:
 
@@ -13,6 +14,12 @@ each request. Because the store is the application's own, it can:
 - end every session of one user, or of all users,
 - see who is logged in,
 - keep more in a session than fits in a cookie, and keep it from the user's eyes.
+
+asfquart comes with two stores, which keep the sessions in memory or on disk and serve every
+process of an application. [Session store types](session-store-types.md) says how to choose
+one and plug it in, and most applications need nothing more than that page. This page is the
+interface underneath: read it to write a store of your own, for a database or a cache server
+that the application already has.
 
 ## Using a store
 
@@ -30,7 +37,7 @@ app.sessions = MyStore()
 returns `False`. A store written as a subclass of `dict`, or one that counts its sessions in
 `__len__()`, is therefore false while it is empty, and it stays empty: asfquart takes it for
 no store and keeps the whole session in the cookie, without any error. A class that defines
-neither method is always true, as `MemoryStore` below is.
+neither method is always true, as `DictStore` below is.
 
 Reading a session is the same with a store as without one. `asfquart.session.read()`, the
 `@asfquart.auth.require` decorator and the OAuth endpoint all use the store when there is one.
@@ -177,7 +184,8 @@ asfquart calls the store, and otherwise leaves the sessions to it.
   with a `500`. If the store's database is unavailable, nobody can use their session, so the
   store is one more service that the application depends on.
 - **Several processes.** A store that keeps its sessions in a database serves every process
-  of the application. One that keeps them in memory, like the one below, serves one. See
+  of the application. One that keeps them in the memory of a process, like the one below,
+  serves that process. The stores that come with asfquart serve every process. See
   [One process](one-process.md).
 
 The [application secret](app-secret.md) (the token file, `apptoken.txt`) is still needed with
@@ -186,10 +194,11 @@ every session id unusable, and the sessions that are left in the store can be re
 
 ## A store to read
 
-This is a complete store that keeps its sessions in memory. It is here to show the interface
-in one piece, and it is the store that asfquart's own tests use (`tests/session_store.py`
-runs the code on this page). It is not for a deployed application: its sessions are lost when
-the process stops, and are not shared between processes.
+This is a complete store that keeps its sessions in a dictionary. It is here to show the
+interface in one piece, and asfquart's own tests run it (`tests/session_store.py` runs the code
+on this page). It is not for a deployed application: its sessions are lost when the process
+stops, and are not shared between processes. For those, use one of the stores in
+`asfquart.sessionstore`, described in [Session store types](session-store-types.md).
 
 ```python
 import copy
@@ -198,7 +207,7 @@ import time
 import asfquart.session
 
 
-class MemoryStore:
+class DictStore:
     """Sessions kept in the memory of one process."""
 
     def __init__(self, max_idle=86400, max_age=7 * 86400):

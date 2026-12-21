@@ -29,6 +29,9 @@ _PACKAGE: Final = (
     "asfquart/ldap.py",
     "asfquart/py.typed",
     "asfquart/session.py",
+    "asfquart/sessionstore/__init__.py",
+    "asfquart/sessionstore/files.py",
+    "asfquart/sessionstore/store.py",
     "asfquart/utils.py",
 )
 
