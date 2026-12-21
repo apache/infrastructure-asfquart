@@ -111,7 +111,10 @@ Not everything would need to change.
 - **Sessions kept in the cookie.** The whole session travels with each request, and any
   process that has the same secret can read it. Nothing is kept on the server.
 - **Sessions kept in a store** (`app.sessions`), if the store keeps them somewhere that all
-  the processes share, such as a database. A store that keeps them in memory is per process.
+  the processes share. The two stores that come with asfquart do: `asfquart.sessionstore`
+  keeps the sessions in a database file, in memory or on disk, that every process on the host
+  opens. See [Session store types](session-store-types.md). A store that keeps them in the
+  memory of a process is per process.
 - **Handling a request.** Apart from the parts above, a request does not depend on anything
   that an earlier request left in the process.
 - **Bearer tokens** (`app.token_handler`): each request carries its token, and the handler
@@ -193,7 +196,7 @@ has to go through its own code as this page goes through asfquart's.
 | LDAP cache | Nothing |
 | Limits | A review of each one |
 | Cookie sessions | Nothing, given a shared secret |
-| Session stores | A store that all the processes share |
+| Session stores | A store that all the processes share, such as those in `asfquart.sessionstore` |
 
 The first two are what stand between asfquart and running as several processes at all. The
 rest decide how well it would run.

@@ -67,6 +67,10 @@ what the store's `validate()` returns as the session, and `MAX_SESSION_IDLE`,
 `MAX_SESSION_AGE` and the `expiry_time` argument are not used. The store should enforce both
 an idle timeout and a maximum lifetime, with the idle timeout the shorter of the two.
 
+The stores that come with asfquart take the two limits as arguments.
+[Session store types](session-store-types.md) says where sessions can be kept, how to plug a
+store in, and how to give it the limits from the configuration.
+
 ### NIST SP 800-63B
 
 The defaults are chosen for Authentication Assurance Level 1 (AAL1) of

@@ -1,3 +1,17 @@
+Changes in 0.2.1:
+
+ Sessions
+ - New: `asfquart.sessionstore`, with two session stores that serve every process of an
+   application at once. `MemoryStore` keeps the sessions in memory (a SQLite database on tmpfs)
+   and `DiskStore` keeps them on disk; they are otherwise the same store. With either one an
+   application can end a session, end every session of a user (`revoke(uid)`), and see who is
+   logged in, and a logout ends the session on the server. They need a POSIX system and add no
+   dependency. `import asfquart` does not load the package: import `asfquart.sessionstore` by
+   name. See the new `docs/session-store-types.md`, which also says how to choose between cookie
+   sessions, these two stores and a store of the application's own.
+ - The example store in `docs/session-stores.md` is now called `DictStore`, as
+   `asfquart.sessionstore` has a `MemoryStore` of its own. The example is unchanged otherwise.
+
 Changes in 0.2.0:
 
  **WARNING: HTTP Basic authentication is now off by default.** Until now every app accepted an

@@ -26,13 +26,13 @@ DAY = 86400
 
 def _store_class_from_the_docs():
     blocks = re.findall(r"```python\n(.*?)```", DOC.read_text(encoding="utf-8"), flags=re.DOTALL)
-    (source,) = [block for block in blocks if "class MemoryStore" in block]
+    (source,) = [block for block in blocks if "class DictStore" in block]
     namespace = {}
     exec(compile(source, str(DOC), "exec"), namespace)  # noqa: S102 - our own docs page
-    return namespace["MemoryStore"]
+    return namespace["DictStore"]
 
 
-MemoryStore = _store_class_from_the_docs()
+DictStore = _store_class_from_the_docs()
 
 _counter = iter(range(1_000_000))
 
@@ -84,7 +84,7 @@ class _Provider:
 
 def _app(store=None, **kwargs):
     app = asfquart.construct(f"test_session_store_{next(_counter)}", token_file=None, **kwargs)
-    app.sessions = store if store is not None else MemoryStore()
+    app.sessions = store if store is not None else DictStore()
 
     @app.route("/write")
     async def write():
@@ -246,7 +246,7 @@ async def test_areplace_falls_back_to_destroy_and_register():
         """The three methods that every store has, and register(), but no replace()"""
 
         def __init__(self):
-            self._store = MemoryStore()
+            self._store = DictStore()
             self._sessions = self._store._sessions
 
         async def create(self, hsid, session_data):
@@ -281,7 +281,7 @@ async def test_areplace_must_not_be_used_without_replace_or_register():
 
     class PlainStore:
         def __init__(self):
-            self._store = MemoryStore()
+            self._store = DictStore()
             self._sessions = self._store._sessions
             self.create, self.validate, self.destroy = self._store.create, self._store.validate, self._store.destroy
 
@@ -313,7 +313,7 @@ async def test_areplace_without_a_session_makes_one():
 @pytest.mark.session
 async def test_replace_does_not_bring_back_a_revoked_session():
     """A session that is revoked after the application read it is not replaced by a new one."""
-    store = MemoryStore()
+    store = DictStore()
     app = _app(store=store, oauth=False)
 
     @app.route("/replace-after-revoke")
@@ -333,7 +333,7 @@ async def test_replace_does_not_bring_back_a_revoked_session():
 @pytest.mark.session
 async def test_replace_does_not_bring_back_a_session_that_has_timed_out(clock):
     """A session that has ended, and has not been purged yet, is not replaced either."""
-    store = MemoryStore(max_idle=3600, max_age=DAY)
+    store = DictStore(max_idle=3600, max_age=DAY)
     app = _app(store=store, oauth=False)
     client = app.test_client()
     await client.get("/write", scheme="https")
@@ -349,7 +349,7 @@ async def test_replace_does_not_bring_back_a_session_that_has_timed_out(clock):
 @pytest.mark.session
 async def test_areplace_refuses_a_session_without_a_uid():
     """A plain dictionary has no uid attribute, so it's refused - and the session the user had is kept"""
-    store = MemoryStore()
+    store = DictStore()
     app = _app(store=store, oauth=False)
 
     @app.route("/replace-with-dict")
@@ -373,7 +373,7 @@ async def test_areplace_refuses_a_session_without_a_uid():
 async def test_store_that_is_false_is_taken_for_no_store():
     """asfquart tests the store's truth value, so an empty store with a length is not used at all."""
 
-    class CountedStore(MemoryStore):
+    class CountedStore(DictStore):
         def __len__(self):
             return len(self._sessions)
 
@@ -386,7 +386,7 @@ async def test_store_that_is_false_is_taken_for_no_store():
     assert store._sessions == {}  # the store was never called
     assert "sid" not in whoami["cookie"]
     assert whoami["cookie"]["uid"] == "testuser"  # the session is in the cookie
-    assert bool(MemoryStore()) is True  # no __len__, no __bool__: always true
+    assert bool(DictStore()) is True  # no __len__, no __bool__: always true
 
 
 # ---- What the store looks after: time limits, and ending sessions ----
@@ -394,7 +394,7 @@ async def test_store_that_is_false_is_taken_for_no_store():
 
 @pytest.mark.session
 async def test_store_applies_the_idle_timeout(clock):
-    app = _app(store=MemoryStore(max_idle=3600, max_age=DAY), oauth=False)
+    app = _app(store=DictStore(max_idle=3600, max_age=DAY), oauth=False)
     client = app.test_client()
     await client.get("/write", scheme="https")
     for _ in range(5):
@@ -408,7 +408,7 @@ async def test_store_applies_the_idle_timeout(clock):
 
 @pytest.mark.session
 async def test_store_applies_the_maximum_lifetime(clock):
-    app = _app(store=MemoryStore(max_idle=3600, max_age=DAY), oauth=False)
+    app = _app(store=DictStore(max_idle=3600, max_age=DAY), oauth=False)
     client = app.test_client()
     await client.get("/write", scheme="https")
     for _ in range(28):
@@ -421,7 +421,7 @@ async def test_store_applies_the_maximum_lifetime(clock):
 @pytest.mark.session
 async def test_asfquart_limits_are_not_applied_with_a_store(clock):
     """MAX_SESSION_AGE and the expiry_time argument are for cookie sessions: the store decides."""
-    app = _app(store=MemoryStore(max_idle=30 * DAY, max_age=30 * DAY), oauth=False)
+    app = _app(store=DictStore(max_idle=30 * DAY, max_age=30 * DAY), oauth=False)
     app.cfg["MAX_SESSION_AGE"] = 10
 
     @app.route("/recent")
@@ -438,7 +438,7 @@ async def test_asfquart_limits_are_not_applied_with_a_store(clock):
 @pytest.mark.session
 async def test_abandoned_sessions_are_purged(clock):
     """Sessions that are never asked for again do not stay in the store for ever."""
-    store = MemoryStore(max_idle=3600, max_age=DAY)
+    store = DictStore(max_idle=3600, max_age=DAY)
     app = _app(store=store, oauth=False)
     for _ in range(5):
         await app.test_client().get("/write", scheme="https")  # five browsers, never seen again
@@ -455,7 +455,7 @@ async def test_abandoned_sessions_are_purged(clock):
 
 @pytest.mark.session
 async def test_revoked_session_stops_working_at_the_next_request():
-    store = MemoryStore()
+    store = DictStore()
     app = _app(store=store, oauth=False)
     alice, bob = app.test_client(), app.test_client()
     await alice.get("/write?uid=alice", scheme="https")
@@ -479,7 +479,7 @@ async def test_made_up_session_id_is_not_a_session():
 async def test_error_in_the_store_is_a_500():
     """asfquart does not catch what the store raises."""
 
-    class BrokenStore(MemoryStore):
+    class BrokenStore(DictStore):
         async def validate(self, hsid):
             raise ConnectionError("database unavailable")
 
@@ -493,7 +493,7 @@ async def test_error_in_the_store_is_a_500():
 async def test_create_that_fails_leaves_no_cookie():
     """The session id goes into the cookie only once create() has returned."""
 
-    class FullStore(MemoryStore):
+    class FullStore(DictStore):
         async def create(self, hsid, session_data):
             raise ConnectionError("database unavailable")
 
@@ -509,7 +509,7 @@ async def test_create_that_fails_leaves_no_cookie():
 @pytest.mark.session
 async def test_store_keeps_the_data_and_makes_the_session_from_it(monkeypatch):
     """The documented store does what the page advises: it keeps the dictionary create() was given."""
-    store = MemoryStore()
+    store = DictStore()
     app = _app(store=store)
 
     @app.route("/scribble")
