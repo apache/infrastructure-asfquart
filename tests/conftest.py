@@ -14,3 +14,17 @@ def restore_quart_session():
     exercise the session cookie at all."""
     yield
     quart.session = quart.globals.session
+
+
+@pytest.fixture
+async def stores(tmp_path):
+    """Stores from asfquart.sessionstore for a test, each in a directory of its own, which is
+    removed afterwards. Imported here and not at the top: the store needs a POSIX system, and
+    the rest of the tests do not."""
+    from tests import sessionstore_helpers
+
+    made = sessionstore_helpers.Stores(tmp_path)
+    try:
+        yield made
+    finally:
+        await made.close()
