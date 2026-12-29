@@ -52,8 +52,8 @@ Changes in 0.2.0:
    - A logout is accepted from the app's own pages (`Sec-Fetch-Site: same-origin`) and is a 403
      from anywhere else. A request without the header, as from a client that is not a browser, is
      let through.
-   - That refuses a `POST` logout from another host of the same site, which was accepted. Allow it
-     with the new `logout_same_site` argument of `setup_oauth`, or
+   - The same-origin check also rejects `POST` logout from another host of the same site.
+     Allow these requests with the new `logout_same_site` argument of `setup_oauth`, or
      `generics.OAUTH_LOGOUT_SAME_SITE = True`.
    - A `GET` logout must also be a navigation in a window or tab (`Sec-Fetch-Mode: navigate`,
      `Sec-Fetch-Dest: document`) and not a prefetch. A logout link in the app, a typed address and
